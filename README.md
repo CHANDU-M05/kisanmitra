@@ -1,120 +1,119 @@
-# 🌾 KisanMitra 
-> **Smart Crop Planning & Market Intelligence Platform for Karnataka Farmers**
+# 🌾 KisanMitra
 
-KisanMitra is an agricultural intelligence platform that empowers farmers in Karnataka with real-time crop market forecasts (60-day mandi price prediction) and AI-driven precision agronomy advice via a simple **Telegram Bot (`@KisanMitraAssistBot`)** & **WhatsApp interface**, while giving administrators a web dashboard to monitor district-level crop saturation and price anomalies.
+> **Smart Crop Planning, Market Price Intelligence & Oversupply Risk Platform for Karnataka Farmers**
+
+KisanMitra is an agricultural market intelligence platform built for farmers and agricultural administrators in Karnataka. It combines **60-day mandi price forecasting**, **district-level sowing saturation tracking**, **bilingual (English + Kannada) Farmer & Admin web dashboards**, **AI-assisted agronomy advisory (pgvector + Gemini RAG)**, and a live **Telegram Bot (`@KisanMitraAssistBot`)**.
 
 ---
 
-## ✨ Features & Architecture (v3.0)
+## ✨ Key Capabilities
 
-1. **CatBoost 60-Day Mandi Price Forecasting**: Multi-horizon price forecasts across all 31 Karnataka districts with anomaly classification (`CRASH` / `SPIKE`) and upper/lower bounds.
-2. **Deterministic Intent Guardrails (No LLM Hallucinations)**:
-   - Market Prices, Sowing Declarations, and District Saturation Risk queries **bypass the LLM completely** and query PostgreSQL directly.
-   - Only agronomy disease & pest queries reach the **pgvector + Gemini RAG pipeline**.
-3. **Interactive Sowing Confirmation Gate**: Mandatory two-stage declaration flow prevents accidental or fake database registrations.
-4. **31-District Canonical Resolution**: 100% normalization of all 31 Karnataka districts across legacy English spellings (`Shimoga`, `Belgaum`, `Gulbarga`), modern official spellings (`Shivamogga`, `Belagavi`), Kannada script locatives (`ಶಿವಮೊಗ್ಗದಲ್ಲಿ`), and Kanglish transliterations (`shimogalli`).
-5. **Telegram Bot Integration**: Built with `Aiogram 3`, featuring Redis FSM state persistence, inline keyboards, and automated crop menu registration.
-6. **Progressive Web App (PWA) & Admin Dashboard**: React 18 + Vite dashboard with dark mode, live telemetry, and real-time bot transcript streaming (`BotMonitorView.jsx`).
-7. **Empirical Benchmarks**: Verified via a 1,000-case procedural stress test and a 25-case live HTTP E2E transcript audit.
+1. **60-Day Mandi Price Terminal (`TerminalView`)**
+   - Random Forest (`v2.2.0-rf`, 16-feature pan-Karnataka model) forecasts across **9 trained crops** (`Brinjal`, `Cabbage`, `Capsicum`, `Groundnut`, `Maize`, `Onion`, `Potato`, `Ragi`, `Tomato`) and **145 markets**.
+   - Interactive spline forecast chart with **15–85th percentile risk bounds**, **T+60 Projected Spot**, **Net Structural Shift**, **per-crop MAPE reliability badges**, **MSP floor comparison**, and **what-if scenario simulation**.
+   - **Active Forecasts** bar highlighting all fresh market–crop pairs backed by recent AGMARKNET arrivals.
+2. **Sowing Saturation Choropleth Map (`InsightsView`)**
+   - Live district-level Karnataka GeoJSON choropleth map coloured by saturation risk tier (`LOW < 40%`, `MEDIUM 40–70%`, `HIGH ≥ 70%`, or `DATA N/A`).
+   - Resolves APMC market names and legacy district spellings (e.g. `Belgaum APMC` → `Belagavi`, `Shimoga` → `Shivamogga`) to canonical districts.
+   - Season-aware queries (`Rabi 2026-2027`, `Kharif`, `Zaid`) with explicit fallback disclosure.
+3. **Bilingual Farmer & Admin PWA (`frontend/`)**
+   - Dynamic **English / Kannada (`EN` / `ಕನ್ನಡ`)** translation across all farmer workspace views (`Advisory`, `Weather`, `Declare Sowing`, `Market Prices`, `Saturation Index`, `Crop Calendar`), persisted in `localStorage`.
+   - Live **10-crop AGMARKNET price marquee** with day-over-day deltas and staleness indicators.
+4. **Deterministic Intent Guardrails + RAG Agronomy Advisory**
+   - Price, sowing declaration, and saturation queries **bypass the LLM** and query PostgreSQL / ML pipelines directly to prevent hallucinated numbers.
+   - Pest, soil, and crop management queries route through **pgvector + Gemini RAG** (`knowledge_chunks`).
+5. **Telegram Bot (`@KisanMitraAssistBot`) & Automated Data Refresh**
+   - Supports slash commands (`/price`, `/saturation`, `/declare`, `/advisory`, `/mycrops`) and natural-language / Kanglish queries over FastAPI webhooks (`/webhook/telegram`).
+   - Automated **2× daily AGMARKNET price ingestion** via GitHub Actions (`.github/workflows/daily-price-refresh.yml`).
 
 ---
 
 ## 🏗️ Tech Stack
 
-- **Backend:** FastAPI (Python 3.14) + SQLAlchemy + Pydantic v2
-- **Database:** PostgreSQL + `pgvector` (SQLite fallback supported)
-- **Machine Learning:** CatBoost (`price_model.pkl`) + Scikit-learn + LightGBM
-- **Bot Framework:** Aiogram 3 + Redis FSM
-- **Frontend:** Vite 8 + React 18 + TailwindCSS + Recharts + Lucide Icons
-- **Testing:** Pytest (43 core tests) + 1,000-Case Stress Harness + 25-Case Live HTTP E2E Suite
+| Layer | Technologies |
+|---|---|
+| **Backend API** | FastAPI (Python 3.12+), SQLAlchemy (asyncpg), Pydantic v2 |
+| **Database** | Neon PostgreSQL + `pgvector` |
+| **Machine Learning** | `scikit-learn` `RandomForestRegressor` (`v2.2.0-rf`), `pandas`, `numpy` |
+| **Bot & Messaging** | `aiogram 3` (webhook & polling), WhatsApp Cloud webhook |
+| **Frontend PWA** | React 18, Vite 8, TailwindCSS, Recharts, React-Leaflet, `i18next` |
+| **CI/CD & Hosting** | GitHub Actions (`ci.yml`, `cd.yml`, `daily-price-refresh.yml`), Render (API), Neon (DB), Cloudflare Pages (PWA) |
 
 ---
 
-## 📂 Directory Structure
+## 📂 Repository Structure
 
 ```text
 kisanmitra/
-├── backend/                    # 🧠 Core Backend REST API
-│   ├── core/                   # DB connections, config, and SQLAlchemy ORM models
-│   ├── routers/                # API Endpoints (conversation, price, farmers, analytics, audit)
-│   ├── services/               # Core Logic (message_handler, ml_service, rag, farmer_service)
-│   └── main.py                 # FastAPI Application Entrypoint
-├── telegram_bot/               # 🤖 Aiogram 3 Telegram Bot Application
-│   ├── handlers/               # Command & message routers (start, price, declare, advisory, mycrops)
-│   ├── middleware/             # Rate-limiting & request deduplication
-│   └── bot.py                  # Bot entrypoint & polling dispatcher
-├── frontend/                   # 📊 Vite + React Admin Dashboard
-│   ├── src/pages/              # Admin Views (Insights, Farmers, BotMonitor, Advisory, Weather)
-│   └── src/components/         # Reusable UI components & Layout
-├── data/                       # 📁 Storage for ML models (price_model.pkl) and datasets
-├── docs/                       # 📄 Academic results and system documentation
-├── results/                    # 📈 Benchmark CSVs and evaluation charts
-├── artifacts/                  # 📄 Audit evidence transcripts (live_backend_e2e_transcript.md)
-├── scripts/                    # ⚙️ Training, DB init, RAG seed, and benchmark scripts
-├── tests/                      # 🛡️ Pytest suite for core logic & NLU guardrails
-└── requirements.txt            # Python dependencies
+├── backend/                     # FastAPI REST API & services
+│   ├── core/                    # Config, async DB engine, ORM models, agronomic dates, request guard
+│   ├── routers/                 # API routes (prices, farmers, conversation, system, webhooks, auth)
+│   └── services/                # ML inference, price ingestion/freshness, saturation, RAG, NLU
+├── telegram_bot/                # Aiogram 3 Telegram bot handlers, formatters & middleware
+├── frontend/                    # Vite + React 18 PWA (Farmer & Admin workspaces)
+│   ├── src/pages/               # TerminalView, InsightsView, AdvisoryView, WeatherView, DeclareView, etc.
+│   ├── src/components/          # Layout (marquee, sidebar, i18n toggle), shared UI primitives
+│   └── tests/                   # Node test suite for frontend logic & API resilience
+├── scripts/                     # DB init, AGMARKNET ingestion, model training, RAG & synthetic seeding
+├── tests/                       # Pytest backend, NLU, ML provenance & security test suite
+├── docs/                        # Deployment runbooks, audit plans & academic evaluation notes
+├── artifacts/                   # Tracked benchmark & E2E audit reports
+├── deploy/                      # Dockerfiles, Nginx/Caddy & environment templates
+├── .github/workflows/           # CI, CD, load-test & daily AGMARKNET refresh workflows
+├── render.yaml                  # Render blueprint configuration
+└── requirements.txt             # Python dependencies
 ```
 
 ---
 
-## 🚀 How to Run Locally
+## 🚀 Local Development
 
-### 1. Backend (FastAPI) Setup
+### 1. Environment Setup
 ```bash
-# 1. Activate virtual environment
+cp .env.example .env
+# Fill in DATABASE_URL, SECRET_KEY, GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, DATA_GOV_API_KEY
+```
+
+### 2. Backend API (FastAPI)
+```bash
 source venv/bin/activate
 pip install -r requirements.txt
-
-# 2. Start API Server
-venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000
+venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### 2. Telegram Bot Setup
-```bash
-source venv/bin/activate
-venv/bin/python -m telegram_bot.bot
-```
-
-### 3. Frontend (Vite Dashboard) Setup
+### 3. Frontend PWA (Vite + React)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Dashboard available at **http://localhost:3000**.
+Open **http://localhost:5173** in your browser.
 
 ---
 
-## 🚀 Deployment
+## 🚀 Deployment Architecture
 
-| Target | Stack | Guide |
+| Component | Platform | Notes |
 |---|---|---|
-| **Current (free tier)** | Render free Docker web service + Neon Free Postgres + Cloudflare Pages PWA | [`docs/RENDER_NEON_CLOUDFLARE_DEPLOYMENT.md`](docs/RENDER_NEON_CLOUDFLARE_DEPLOYMENT.md) |
-| Upgrade path (heavy load) | Oracle Always Free Ampere A1 VM, Docker Compose, Caddy, GitHub Actions | [`docs/DEPLOYMENT_RUNBOOK.md`](docs/DEPLOYMENT_RUNBOOK.md) + [`docs/ORACLE_A1_PROVISIONING_AND_SECRETS.md`](docs/ORACLE_A1_PROVISIONING_AND_SECRETS.md) |
+| **Backend API & Telegram Webhook** | Render (Docker) | Blueprint in [`render.yaml`](render.yaml); model tarball fetched via `MODEL_URL` + `MODEL_SHA256` |
+| **Database** | Neon PostgreSQL + `pgvector` | Stores `mandi_prices`, `crop_declarations`, `knowledge_chunks`, `chat_history` |
+| **Frontend PWA** | Cloudflare Pages | Auto-built from `frontend/` (`npm run build`) |
+| **Data Pipeline** | GitHub Actions | [`daily-price-refresh.yml`](.github/workflows/daily-price-refresh.yml) runs twice daily |
 
-Honest scope: the free stack spins down after 15 min idle (≈1 min cold start),
-runs one 512 MB worker, and does **not** host the Telegram bot or heavy load —
-it is for demos and evaluation. The Oracle path (kept intact in `deploy/`,
-`.github/workflows/cd.yml`) re-arms with `gh variable set DEPLOY_TARGET --body oracle`.
-Blueprint: [`render.yaml`](render.yaml) · env template: [`deploy/env/render.env.example`](deploy/env/render.env.example)
+See [`docs/RENDER_NEON_CLOUDFLARE_DEPLOYMENT.md`](docs/RENDER_NEON_CLOUDFLARE_DEPLOYMENT.md) and [`docs/DEPLOYMENT_RUNBOOK.md`](docs/DEPLOYMENT_RUNBOOK.md) for full instructions.
 
 ---
 
-## 🛡️ Testing & Benchmarks
+## 🛡️ Testing
 
-Run the unit test suite:
+Run the backend test suite:
 ```bash
-PYTHONPATH=. venv/bin/pytest tests/
+PYTHONPATH=. venv/bin/pytest tests/ -q
 ```
 
-Run the 1,000-case procedural stress benchmark:
+Run the frontend test suite and production build:
 ```bash
-PYTHONPATH=. venv/bin/python scripts/generate_and_stress_test_1000.py
-```
-
-Run the 25-case live HTTP E2E transcript audit:
-```bash
-PYTHONPATH=. venv/bin/python scripts/test_live_backend_e2e.py
+cd frontend && npm test && npm run build
 ```
 
 ---

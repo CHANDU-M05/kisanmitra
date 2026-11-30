@@ -381,9 +381,7 @@ export default function InsightsView() {
                     <div><span className="font-semibold text-slate-700 dark:text-slate-300">Crop:</span> {selectedData.crop}</div>
                     <div>
                       <span className="font-semibold text-slate-700 dark:text-slate-300">Saturation:</span>{' '}
-                      {selectedData.saturationUnavailable ? (
-                        <span className="text-slate-500 font-mono">No data</span>
-                      ) : (
+                      {selectedData.saturationUnavailable ? 'Data unavailable' : (
                         <span className="font-mono font-bold text-slate-800 dark:text-slate-100">{selectedData.saturation.toFixed(1)}%</span>
                       )}
                     </div>

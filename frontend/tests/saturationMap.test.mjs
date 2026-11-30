@@ -127,7 +127,7 @@ test('tile failure degrades the basemap without blocking or faking saturation da
   const src = readFileSync(new URL('../src/pages/InsightsView.jsx', import.meta.url), 'utf8');
   assert.match(src, /<TileLayer[\s\S]*?url=\{mapSource\.tileUrl\}[\s\S]*?eventHandlers=\{tileEventHandlers\}/);
   assert.match(src, /row\.saturationUnavailable \? 'N\/A · no data'/);
-  assert.match(src, /node\.saturationUnavailable \? 'Data unavailable'/);
+  assert.match(src, /(node|selectedData)\.saturationUnavailable \? 'Data unavailable'/);
   assert.doesNotMatch(src, /Number\(item\.saturation_pct \?\? 0\.0\)/,
     'the old ?? 0.0 coercion must not come back');
 });
