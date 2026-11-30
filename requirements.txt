@@ -1,53 +1,53 @@
 # ── Web framework ──────────────────────────────────────────
-fastapi>=0.115.0
-uvicorn[standard]>=0.34.0
-pydantic>=2.9.0
-pydantic-settings>=2.9.0
+fastapi>=0.165.0
+uvicorn[standard]>=0.54.0
+pydantic>=2.14.4
+pydantic-settings>=2.16.3
 
 # ── Database ───────────────────────────────────────────────
-SQLAlchemy>=2.0.30
-greenlet>=3.0.0                  # required by SQLAlchemy's async engine (optional dep, not auto-installed)
-psycopg[binary]>=3.2.0           # async psycopg3 driver
-geoalchemy2>=0.17.0              # PostGIS geometry types
-pgvector>=0.4.0                  # pgvector Vector type + HNSW index
+SQLAlchemy>=2.1.9
+greenlet>=3.5.6                  # required by SQLAlchemy's async engine (optional dep, not auto-installed)
+psycopg[binary]>=3.3.9           # async psycopg3 driver
+geoalchemy2>=0.21.0              # PostGIS geometry types
+pgvector>=0.5.1                  # pgvector Vector type + HNSW index
 
 # ── ML / Data ──────────────────────────────────────────────
-scikit-learn>=1.5.0
-numpy>=1.26.0
-pandas>=2.2.0
-joblib>=1.4.0
+scikit-learn>=1.9.1
+numpy>=2.5.5
+pandas>=3.1.1
+joblib>=1.6.0
 
 # ── AI / RAG  (VS-4) ───────────────────────────────────────
-google-genai>=1.0.0
-langchain>=0.3.0
-langchain-google-genai>=2.0.0
-tiktoken>=0.7.0
+google-genai>=3.6.1
+langchain>=1.5.2
+langchain-google-genai>=4.5.3
+tiktoken>=0.14.0
 
 # ── Utilities ──────────────────────────────────────────────
-python-dotenv>=1.0.0
-requests>=2.31.0
-matplotlib>=3.8.0
+python-dotenv>=1.2.4
+requests>=2.34.2
+matplotlib>=3.11.2
 thefuzz[speedup]>=0.22.0         # G1: fuzzy crop/district matching
 
-pytest>=8.0.0
-pytest-asyncio>=0.23.0
-httpx>=0.27.0
+pytest>=9.2.0
+pytest-asyncio>=1.5.0
+httpx>=0.29.0
 
 # ── Security & Authentication ──────────────────────────────
 python-jose[cryptography]>=3.3.0
-passlib[bcrypt]>=1.7.4
+passlib[bcrypt]>=1.9.5
 # passlib 1.7.4 is incompatible with bcrypt >= 4.1 (removes __about__ and breaks
 # its version detection → hash() raises "password cannot be longer than 72 bytes").
 # The lockfile and every verified environment use 3.2.2; keep the ceiling.
-bcrypt<4.1
-python-multipart>=0.0.9
+bcrypt<5.1
+python-multipart>=0.0.34
 
 # ── Storage & Document Parsing ─────────────────────────────
-redis>=5.0.0
-pypdf>=4.0.0
+redis>=8.2.0
+pypdf>=7.2.0
 
 # ── Telegram Bot ───────────────────────────────────────────
-aiogram>=3.15.0                  # async Telegram bot framework with FSM
-aiogram[redis]>=3.15.0           # Redis FSM storage adapter
-aiohttp>=3.9.0                   # required by aiogram webhook mode
+aiogram>=3.34.0                  # async Telegram bot framework with FSM
+aiogram[redis]>=3.34.0           # Redis FSM storage adapter
+aiohttp>=3.14.5                   # required by aiogram webhook mode
 
