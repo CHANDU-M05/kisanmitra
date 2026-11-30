@@ -164,6 +164,7 @@ export default function TerminalView() {
 
   const [historicalData, setHistoricalData] = useState([]);
   const [activeForecasts, setActiveForecasts] = useState([]);
+  const [showAllActiveMarkets, setShowAllActiveMarkets] = useState(false);
 
   // Backend-supplied, never a local constant: `total` is the reference acreage
   // the saturation percentage was measured against, and is null until loaded.
@@ -397,42 +398,89 @@ export default function TerminalView() {
       </Card>
 
       {activeForecasts.length > 0 && (
-        <Card className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-              Active Forecast Markets ({activeForecasts.length} fresh &amp; ready)
-            </span>
-            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-              Click any market to load its 60-day forecast
-            </span>
+        <Card className="p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+              <label
+                htmlFor="active-forecast-select"
+                className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 shrink-0"
+              >
+                Active Forecasts ({activeForecasts.length} ready):
+              </label>
+              <select
+                id="active-forecast-select"
+                value={
+                  activeForecasts.some(
+                    (p) =>
+                      p.crop.toLowerCase() === selectedCrop.toLowerCase() &&
+                      p.market.toLowerCase() === selectedMarket.toLowerCase()
+                  )
+                    ? `${selectedCrop.toLowerCase()}|||${selectedMarket.toLowerCase()}`
+                    : ''
+                }
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) return;
+                  const match = activeForecasts.find(
+                    (p) => `${p.crop.toLowerCase()}|||${p.market.toLowerCase()}` === val
+                  );
+                  if (match) {
+                    setSelectedCrop(match.crop);
+                    setSelectedMarket(match.market);
+                  }
+                }}
+                className="bg-white border border-emerald-200 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/40 rounded-xl cursor-pointer dark:bg-slate-900/60 dark:border-emerald-500/30 dark:text-slate-200 max-w-full"
+              >
+                <option value="">— Quick jump to a fresh market —</option>
+                {activeForecasts.map((pair) => (
+                  <option
+                    key={`${pair.crop}-${pair.market}`}
+                    value={`${pair.crop.toLowerCase()}|||${pair.market.toLowerCase()}`}
+                  >
+                    {pair.crop.toUpperCase()} · {pair.market} (₹{Math.round(pair.price).toLocaleString('en-IN')} · {pair.days_old}d)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAllActiveMarkets((prev) => !prev)}
+              className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-white/10 dark:text-slate-300 dark:hover:border-emerald-500/40 dark:hover:text-emerald-300 transition-colors cursor-pointer shrink-0"
+            >
+              {showAllActiveMarkets ? 'Hide List ▴' : 'Show All ▾'}
+            </button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {activeForecasts.map((pair) => {
-              const isSelected =
-                selectedCrop.toLowerCase() === pair.crop.toLowerCase() &&
-                selectedMarket.toLowerCase() === pair.market.toLowerCase();
-              return (
-                <button
-                  key={`${pair.crop}-${pair.market}`}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCrop(pair.crop);
-                    setSelectedMarket(pair.market);
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-sm'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-400 dark:bg-slate-900/50 dark:border-white/10 dark:text-slate-300 dark:hover:border-emerald-500/50'
-                  }`}
-                >
-                  {pair.crop.toUpperCase()} · {pair.market}{' '}
-                  <span className="font-mono text-[10px] opacity-80">
-                    (₹{Math.round(pair.price).toLocaleString('en-IN')} · {pair.days_old}d)
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+
+          {showAllActiveMarkets && (
+            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-white/5">
+              {activeForecasts.map((pair) => {
+                const isSelected =
+                  selectedCrop.toLowerCase() === pair.crop.toLowerCase() &&
+                  selectedMarket.toLowerCase() === pair.market.toLowerCase();
+                return (
+                  <button
+                    key={`${pair.crop}-${pair.market}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCrop(pair.crop);
+                      setSelectedMarket(pair.market);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-sm'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-400 dark:bg-slate-900/50 dark:border-white/10 dark:text-slate-300 dark:hover:border-emerald-500/50'
+                    }`}
+                  >
+                    {pair.crop.toUpperCase()} · {pair.market}{' '}
+                    <span className="font-mono text-[10px] opacity-80">
+                      (₹{Math.round(pair.price).toLocaleString('en-IN')} · {pair.days_old}d)
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </Card>
       )}
 
