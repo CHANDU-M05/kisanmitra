@@ -18,6 +18,7 @@ Season: "Rabi 2026-2027" (current agronomic season for Karnataka)
 
 import os, sys, random, math, datetime
 import psycopg2
+from psycopg2.extras import execute_values
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -255,6 +256,93 @@ def build_rows() -> list[dict]:
     return rows
 
 
+AGMARKNET_DIST_MAP = {
+    "bellary": "Ballari",
+    "davangere": "Davanagere",
+    "bengaluru": "Bengaluru Urban",
+    "bengaluru south": "Ramanagara",
+    "belgaum": "Belagavi",
+    "shimoga": "Shivamogga",
+    "tumkur": "Tumakuru",
+    "mysore": "Mysuru",
+    "bijapur": "Vijayapura",
+    "gulbarga": "Kalaburagi",
+}
+
+
+def build_mandi_pair_rows(existing_pairs: set[tuple[str, str]], used_phones: set[str]) -> list[dict]:
+    """Generate synthetic Rabi declarations for every active mandi_prices (district, commodity) pair
+    not already covered by PLAN, across LOW / MEDIUM / HIGH tiers."""
+    conn = psycopg2.connect(DATABASE_URL)
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT DISTINCT COALESCE(district, market) AS dist, commodity
+        FROM mandi_prices
+        WHERE arrival_date >= CURRENT_DATE - INTERVAL '30 days'
+          AND commodity IS NOT NULL
+        ORDER BY dist, commodity
+    """)
+    raw_pairs = cur.fetchall()
+    conn.close()
+
+    phone_pool_prefix = ["7401", "7502", "7603", "8401", "8502", "8603", "9401", "9502", "9603"]
+
+    def new_phone():
+        while True:
+            p = random.choice(phone_pool_prefix) + str(random.randint(100000, 999999))
+            if p not in used_phones:
+                used_phones.add(p)
+                return p
+
+    extra_rows: list[dict] = []
+    seen_pairs = set(existing_pairs)
+    tiers = ["LOW", "MEDIUM", "HIGH"]
+
+    for idx, (raw_dist, raw_crop) in enumerate(raw_pairs):
+        if not raw_dist or not raw_crop:
+            continue
+        dist_clean = AGMARKNET_DIST_MAP.get(raw_dist.strip().lower(), raw_dist.strip().title())
+        crop_clean = raw_crop.strip().title()
+        pair_key = (dist_clean.lower(), crop_clean.lower())
+        if pair_key in seen_pairs:
+            continue
+        seen_pairs.add(pair_key)
+
+        tier = tiers[idx % 3]
+        ref_area = REFERENCE.get(dist_clean.lower(), {}).get(crop_clean.lower(), DEFAULT_REF)
+        lo, hi = TIER_RANGE[tier]
+        target_total = ref_area * random.uniform(lo, hi)
+
+        # Keep row count compact (6-18 farmers per secondary pair)
+        n_farmers = random.randint(6, 16)
+        avg_target = max(1.5, target_total / n_farmers)
+        lat, lon = COORDS.get(dist_clean, (14.5, 76.5))
+        village_list = VILLAGES_BY_DIST.get(dist_clean, [dist_clean])
+
+        for _ in range(n_farmers):
+            area = max(0.5, round(random.gauss(avg_target, avg_target * 0.15) * 2) / 2)
+            village = random.choice(village_list)
+            extra_rows.append({
+                "farmer_name":      f"{random.choice(FIRST)} {random.choice(LAST)}",
+                "phone":            new_phone(),
+                "channel":          None,
+                "sender_id":        None,
+                "village":          village,
+                "district":         dist_clean,
+                "taluk":            village,
+                "crop":             crop_clean,
+                "area_acres":       area,
+                "season":           SEASON,
+                "trust_score":      rand_trust(),
+                "satellite_status": rand_satellite(),
+                "latitude":         round(lat + random.uniform(-0.3, 0.3), 5),
+                "longitude":        round(lon + random.uniform(-0.3, 0.3), 5),
+                "declared_at":      rand_declared_at(),
+            })
+
+    return extra_rows
+
+
 def ingest(rows: list[dict]) -> None:
     conn = psycopg2.connect(DATABASE_URL)
     conn.autocommit = False
@@ -269,56 +357,44 @@ def ingest(rows: list[dict]) -> None:
     conn.commit()
     print(f"🗑  Removed {deleted} previous synthetic Rabi rows")
 
-    INSERT = """
+    INSERT_SQL = """
         INSERT INTO crop_declarations
             (farmer_name, phone, channel, sender_id, village, district, taluk,
              crop, area_acres, season, trust_score, satellite_status,
              latitude, longitude, declared_at)
-        VALUES
-            (%(farmer_name)s, %(phone)s, %(channel)s, %(sender_id)s,
-             %(village)s, %(district)s, %(taluk)s, %(crop)s,
-             %(area_acres)s, %(season)s, %(trust_score)s, %(satellite_status)s,
-             %(latitude)s, %(longitude)s, %(declared_at)s)
+        VALUES %s
         ON CONFLICT DO NOTHING
     """
 
-    inserted = 0
-    skipped  = 0
-    batch_size = 50
-    for i in range(0, len(rows), batch_size):
-        for row in rows[i:i + batch_size]:
-            cur.execute(INSERT, row)
-            if cur.rowcount == 1:
-                inserted += 1
-            else:
-                skipped += 1
-        conn.commit()
-        print(f"  Batch {i // batch_size + 1}: {inserted} inserted, {skipped} skipped")
+    tuples = [
+        (
+            r["farmer_name"], r["phone"], r["channel"], r["sender_id"],
+            r["village"], r["district"], r["taluk"], r["crop"],
+            r["area_acres"], r["season"], r["trust_score"], r["satellite_status"],
+            r["latitude"], r["longitude"], r["declared_at"],
+        )
+        for r in rows
+    ]
 
+    batch_size = 500
+    for i in range(0, len(tuples), batch_size):
+        execute_values(cur, INSERT_SQL, tuples[i:i + batch_size])
+        conn.commit()
+        print(f"  Batch {i // batch_size + 1}: processed {min(i + batch_size, len(tuples))}/{len(tuples)}")
+
+    cur.execute("SELECT count(*) FROM crop_declarations WHERE season = %s", (SEASON,))
+    total_rabi = cur.fetchone()[0]
     conn.close()
-    print(f"\n✅ Done — {inserted} new rows inserted, {skipped} skipped.")
+    print(f"\n✅ Done — {total_rabi} total {SEASON} declarations now in Neon DB.")
 
 
 if __name__ == "__main__":
     rows = build_rows()
-    tier_counts = {"HIGH": 0, "MEDIUM": 0, "LOW": 0}
-    for (district, crop, tier) in PLAN:
-        # count rows for this pair
-        c = sum(1 for r in rows if r["district"] == district and r["crop"] == crop)
-        tier_counts[tier] += c
+    existing_pairs = {(d.lower(), c.lower()) for (d, c, _) in PLAN}
+    used_phones = {r["phone"] for r in rows}
+    extra_rows = build_mandi_pair_rows(existing_pairs, used_phones)
+    all_rows = rows + extra_rows
 
-    print(f"🌾 Generated {len(rows)} synthetic declarations  (Rabi 2026-2027)")
-    print(f"   Risk tiers: HIGH={tier_counts['HIGH']} rows | MEDIUM={tier_counts['MEDIUM']} rows | LOW={tier_counts['LOW']} rows")
-    print(f"   Districts covered: {len(PLAN)} pairs")
-    print()
-    for district, crop, tier in PLAN:
-        dist_key = district.lower()
-        crop_key = crop.lower()
-        ref = REFERENCE.get(dist_key, {}).get(crop_key, DEFAULT_REF)
-        total = sum(r["area_acres"] for r in rows if r["district"] == district and r["crop"] == crop)
-        pct   = total / ref * 100
-        n     = sum(1 for r in rows if r["district"] == district and r["crop"] == crop)
-        print(f"  [{tier:6s}] {district:20s} {crop:12s}  {n:3d} farmers  {total:7.1f}/{ref} ac  → {pct:5.1f}%")
-
+    print(f"🌾 Generated {len(rows)} primary + {len(extra_rows)} mandi-pair = {len(all_rows)} synthetic declarations ({SEASON})")
     print("\nIngesting into Neon DB…")
-    ingest(rows)
+    ingest(all_rows)
