@@ -528,42 +528,28 @@ export default function InsightsView() {
                 border-color: rgba(255,255,255,0.1);
               }
 
-              /* Pulse Marker Animations */
+              /* Static Map Marker Styles (no blinking pulse animation) */
               .custom-pulse-wrapper {
                 background: transparent;
                 border: none;
               }
               .pulse-marker {
-                width: 24px;
-                height: 24px;
+                width: 14px;
+                height: 14px;
                 border-radius: 50%;
                 position: relative;
                 display: flex;
                 justify-content: center;
                 align-items: center;
-              }
-              .pulse-marker::before {
-                content: "";
-                position: absolute;
-                width: 100%;
-                height: 100%;
-                border-radius: 50%;
-                background: inherit;
-                opacity: 0.6;
-                animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+                border: 2px solid #ffffff;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.45);
               }
               .pulse-marker::after {
                 content: "";
-                width: 8px;
-                height: 8px;
+                width: 4px;
+                height: 4px;
                 border-radius: 50%;
-                background: white;
-                z-index: 2;
-                box-shadow: 0 0 4px rgba(0,0,0,0.5);
-              }
-              @keyframes pulse-ring {
-                0% { transform: scale(1); opacity: 0.8; }
-                100% { transform: scale(3.5); opacity: 0; }
+                background: rgba(255,255,255,0.9);
               }
 
               /* Permanent Tooltip Styles */
