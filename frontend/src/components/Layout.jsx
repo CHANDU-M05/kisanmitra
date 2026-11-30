@@ -87,13 +87,20 @@ export default function Layout() {
                 if (item.price == null) {
                   return `${String(item.crop).toUpperCase()}: NO VERIFIED DATA`;
                 }
-                const mandi = (item.mandi || 'unknown').split(' ')[0];
+                const mandi = (item.mandi || 'unknown')
+                  .replace(/^apmc\s+/i, '')
+                  .replace(/\s+apmc$/i, '')
+                  .trim() || 'unknown';
                 const price = `₹${Number(item.price).toLocaleString('en-IN')}`;
                 // delta is a rupee movement (it always was) and only exists when
                 // the previous observation came from the SAME mandi.
                 const move = item.delta == null
                   ? '— no same-mandi change'
-                  : `${item.delta >= 0 ? '🟢 ▲ +' : '🔴 ▼ '}${item.delta.toFixed(0)}`;
+                  : item.delta > 0
+                    ? `🟢 ▲ +${item.delta.toFixed(0)}`
+                    : item.delta < 0
+                      ? `🔴 ▼ ${item.delta.toFixed(0)}`
+                      : '➖ 0 (unchanged)';
                 const age = item.stale
                   ? ` ⚠ ${item.days_old}d old (${item.as_of})`
                   : (item.as_of ? ` · ${item.as_of}` : '');
