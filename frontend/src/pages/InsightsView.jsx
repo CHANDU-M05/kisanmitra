@@ -2,8 +2,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shield, Eye, AlertTriangle, MapPin } from 'lucide-react';
-import { MapContainer, TileLayer, Marker, Popup, Tooltip as LeafletTooltip, GeoJSON, useMap } from 'react-leaflet';
-import L from 'leaflet';
+import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { derive_current_season, get_season_options } from '../config';
 import { fetchJson, cachedGet, apiUrl } from '../api';
@@ -25,69 +24,12 @@ export default function InsightsView() {
 
   const isAdmin = localStorage.getItem('role') === 'admin' && localStorage.getItem('auth_token') !== null;
 
-  const DISTRICT_COORDS = {
-    'Bagalkot': [16.1817, 75.6958],
-    'Ballari': [15.1394, 76.9214],
-    'Belagavi': [15.8497, 74.4977],
-    'Bengaluru Rural': [13.2924, 77.5684],
-    'Bengaluru Urban': [12.9716, 77.5946],
-    'Bidar': [17.9104, 77.5199],
-    'Chamarajanagar': [11.9261, 76.9400],
-    'Chikkaballapur': [13.4325, 77.7275],
-    'Chikkamagaluru': [13.3161, 75.7720],
-    'Chitradurga': [14.2251, 76.3980],
-    'Dakshina Kannada': [12.8753, 75.0525],
-    'Davanagere': [14.4644, 75.9218],
-    'Dharwad': [15.4589, 75.0078],
-    'Gadag': [15.4300, 75.6320],
-    'Hassan': [13.0068, 76.1004],
-    'Haveri': [14.7942, 75.4013],
-    'Kalaburagi': [17.3297, 76.8343],
-    'Kodagu': [12.3375, 75.8069],
-    'Kolar': [13.1367, 78.1291],
-    'Koppal': [15.3444, 76.1557],
-    'Mandya': [12.5218, 76.8951],
-    'Mysuru': [12.2958, 76.6394],
-    'Raichur': [16.2076, 77.3463],
-    'Ramanagara': [12.7150, 77.2813],
-    'Shivamogga': [13.9299, 75.5681],
-    'Tumakuru': [13.3392, 77.1016],
-    'Udupi': [13.3409, 74.7421],
-    'Uttara Kannada': [14.8020, 74.8320],
-    'Vijayapura': [16.8302, 75.7100],
-    'Yadgir': [16.7645, 77.1404],
-    'Vijayanagara': [15.2750, 76.3900]
-  };
-
   const getRiskColor = (status) => {
-    if (status === 'HIGH') return '#ef4444'; // red-500
-    if (status === 'MEDIUM') return '#f59e0b'; // amber-500
-    if (status === 'UNKNOWN') return '#94a3b8'; // slate-400 — never dress "no data" as safe
-    return '#10b981'; // emerald-500
+    if (status === 'HIGH') return '#ef4444';
+    if (status === 'MEDIUM') return '#f59e0b';
+    if (status === 'UNKNOWN') return '#94a3b8';
+    return '#10b981';
   };
-
-  const createPulseIcon = (color) => {
-    return L.divIcon({
-      className: 'custom-pulse-wrapper',
-      html: `<div class="pulse-marker" style="background-color: ${color};"></div>`,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12]
-    });
-  };
-
-  function FitBounds({ positions }) {
-    const map = useMap();
-    const posString = JSON.stringify(positions); // Use stringify to prevent infinite re-renders on array ref changes
-    
-    useEffect(() => {
-      if (positions && positions.length > 0) {
-        const bounds = L.latLngBounds(positions);
-        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 8 });
-      }
-    }, [map, posString]);
-    
-    return null;
-  }
 
   const getStatusStyle = (status) => {
     switch (status) {
@@ -239,7 +181,9 @@ export default function InsightsView() {
       },
     });
 
-    const cropInfo = data ? `${data.crop}${!data.saturationUnavailable ? ` · ${data.saturation.toFixed(1)}%` : ' · no data'}` : 'No declarations';
+    const cropInfo = data
+      ? `${data.crop}${!data.saturationUnavailable ? ` · ${data.saturation.toFixed(1)}%` : ' · no data'} · <strong style="color:${getRiskColor(data.status)}">${data.status}</strong>`
+      : 'No declarations';
     layer.bindTooltip(`<strong>${districtName}</strong><br/><span style="font-size:10px">${cropInfo}</span>`, {
       sticky: true,
       className: 'custom-map-tooltip',
@@ -414,45 +358,9 @@ export default function InsightsView() {
                   style={geoJsonStyle}
                   onEachFeature={onEachFeature}
                 />
-
-                <FitBounds 
-                  positions={filteredRadar.map(n => DISTRICT_COORDS[n.district]).filter(Boolean)} 
-                />
-                
-                {filteredRadar.map((node, idx) => {
-                  const position = DISTRICT_COORDS[node.district];
-                  if (!position) return null;
-                  
-                  return (
-                    <Marker 
-                      key={idx}
-                      position={position} 
-                      icon={createPulseIcon(getRiskColor(node.status))}
-                    >
-                      <LeafletTooltip direction="right" offset={[15, 0]} opacity={0.95} className="custom-map-tooltip">
-                        <span className="font-black">{node.district}</span>
-                        <br />
-                        <span className="text-[9px]">{node.crop}{!node.saturationUnavailable ? ` · ${node.saturation.toFixed(1)}%` : ' · no data'}</span>
-                      </LeafletTooltip>
-                      <Popup className="font-sans text-xs">
-                        <div className="font-bold mb-1 uppercase tracking-wider border-b pb-1 text-slate-800">
-                          {node.district}
-                        </div>
-                        <div className="space-y-1 mt-2 text-slate-600 text-[11px]">
-                          <div><span className="font-semibold">Crop:</span> {node.crop}</div>
-                          <div><span className="font-semibold">Saturation:</span> {node.saturationUnavailable ? 'Data unavailable' : <span className="font-mono font-bold">{node.saturation.toFixed(1)}%</span>}</div>
-                          {node.season && <div><span className="font-semibold">Season:</span> {node.season}{node.seasonFallback ? ' (fallback)' : ''}</div>}
-                          <div><span className="font-semibold">Status:</span> <span style={{color: getRiskColor(node.status), fontWeight: 'bold'}}>{node.status}</span></div>
-                          {node.farmerCount != null && <div><span className="font-semibold">Declarations:</span> {node.farmerCount}</div>}
-                          <div className="mt-2 pt-2 border-t font-mono text-[9px] font-bold text-slate-500 uppercase">Advisory: {node.action}</div>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  );
-                })}
               </MapContainer>
             </div>
-            
+
             {/* Selected District Detail Card */}
             {selectedDistrict && (
               <div className="absolute top-16 left-4 z-[1000] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-white/10 p-3.5 rounded-xl shadow-xl max-w-[240px] text-xs">
@@ -528,30 +436,6 @@ export default function InsightsView() {
               html.dark .leaflet-container-wrapper .leaflet-popup-content .border-b,
               html.dark .leaflet-container-wrapper .leaflet-popup-content .border-t {
                 border-color: rgba(255,255,255,0.1);
-              }
-
-              /* Static Map Marker Styles (no blinking pulse animation) */
-              .custom-pulse-wrapper {
-                background: transparent;
-                border: none;
-              }
-              .pulse-marker {
-                width: 14px;
-                height: 14px;
-                border-radius: 50%;
-                position: relative;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                border: 2px solid #ffffff;
-                box-shadow: 0 1px 4px rgba(0,0,0,0.45);
-              }
-              .pulse-marker::after {
-                content: "";
-                width: 4px;
-                height: 4px;
-                border-radius: 50%;
-                background: rgba(255,255,255,0.9);
               }
 
               /* Permanent Tooltip Styles */
