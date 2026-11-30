@@ -26,7 +26,7 @@ documented):
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import settings
@@ -347,3 +347,77 @@ async def get_districts(db: AsyncSession = Depends(get_db)) -> dict:
         districts = sorted(CANONICAL_DISTRICTS.values())
 
     return {"districts": sorted(list(set(districts)))}
+
+
+@router.get("/active-forecasts")
+async def get_active_forecasts(db: AsyncSession = Depends(get_db)) -> dict:
+    """
+    Return (crop, market) pairs that are BOTH fresh (within price_max_age_days)
+    AND covered by the served model's trained vocabulary.
+    """
+    if not ml_service.model_loaded():
+        return {"pairs": []}
+
+    today = price_service.market_today()
+    cutoff = datetime.combine(
+        today - timedelta(days=settings.price_max_age_days),
+        datetime.min.time(),
+        tzinfo=timezone.utc,
+    )
+
+    latest_sq = (
+        select(
+            MandiPrice.commodity,
+            MandiPrice.market,
+            func.max(MandiPrice.arrival_date).label("max_date"),
+        )
+        .where(
+            MandiPrice.arrival_date >= cutoff,
+            MandiPrice.modal_price.isnot(None),
+            MandiPrice.commodity.isnot(None),
+            MandiPrice.market.isnot(None),
+        )
+        .group_by(MandiPrice.commodity, MandiPrice.market)
+        .subquery()
+    )
+
+    rows = (await db.execute(
+        select(
+            MandiPrice.commodity,
+            MandiPrice.market,
+            MandiPrice.district,
+            MandiPrice.modal_price,
+            MandiPrice.arrival_date,
+        )
+        .join(
+            latest_sq,
+            (MandiPrice.commodity == latest_sq.c.commodity)
+            & (MandiPrice.market == latest_sq.c.market)
+            & (MandiPrice.arrival_date == latest_sq.c.max_date),
+        )
+        .where(MandiPrice.modal_price.isnot(None))
+        .order_by(MandiPrice.arrival_date.desc(), MandiPrice.commodity, MandiPrice.market)
+    )).all()
+
+    seen: set[tuple[str, str]] = set()
+    pairs: list[dict] = []
+    for commodity, market, district, modal_price, arrival_date in rows:
+        if not ml_service.encoder_coverage(commodity, market).get("supported"):
+            continue
+        key = (commodity.strip().lower(), market.strip().lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        days_old = price_service.record_age_days(arrival_date)
+        if days_old is None or days_old > settings.price_max_age_days:
+            continue
+        pairs.append({
+            "crop": commodity.strip().title(),
+            "market": market.strip().title(),
+            "district": district.strip().title() if district else None,
+            "price": float(modal_price),
+            "as_of": _date_of(arrival_date),
+            "days_old": days_old,
+        })
+
+    return {"pairs": pairs}

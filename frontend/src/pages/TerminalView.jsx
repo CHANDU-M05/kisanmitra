@@ -163,6 +163,7 @@ export default function TerminalView() {
   const [subsidyLevel, setSubsidyLevel] = useState('Normalized');
 
   const [historicalData, setHistoricalData] = useState([]);
+  const [activeForecasts, setActiveForecasts] = useState([]);
 
   // Backend-supplied, never a local constant: `total` is the reference acreage
   // the saturation percentage was measured against, and is null until loaded.
@@ -192,6 +193,14 @@ export default function TerminalView() {
         }
       })
       .catch(err => console.error("Error fetching crops-markets stats on mount", err));
+
+    fetchJson(apiUrl('/prices/active-forecasts'), { attempts: 2 })
+      .then(data => {
+        if (data && Array.isArray(data.pairs)) {
+          setActiveForecasts(data.pairs);
+        }
+      })
+      .catch(err => console.error("Error fetching active forecast pairs", err));
   }, []);
 
   useEffect(() => {
@@ -386,6 +395,46 @@ export default function TerminalView() {
           <span>{banner.text}</span>
         </div>
       </Card>
+
+      {activeForecasts.length > 0 && (
+        <Card className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+              Active Forecast Markets ({activeForecasts.length} fresh &amp; ready)
+            </span>
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+              Click any market to load its 60-day forecast
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {activeForecasts.map((pair) => {
+              const isSelected =
+                selectedCrop.toLowerCase() === pair.crop.toLowerCase() &&
+                selectedMarket.toLowerCase() === pair.market.toLowerCase();
+              return (
+                <button
+                  key={`${pair.crop}-${pair.market}`}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCrop(pair.crop);
+                    setSelectedMarket(pair.market);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-sm'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-400 dark:bg-slate-900/50 dark:border-white/10 dark:text-slate-300 dark:hover:border-emerald-500/50'
+                  }`}
+                >
+                  {pair.crop.toUpperCase()} · {pair.market}{' '}
+                  <span className="font-mono text-[10px] opacity-80">
+                    (₹{Math.round(pair.price).toLocaleString('en-IN')} · {pair.days_old}d)
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {/* Grid canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-10 gap-6">
