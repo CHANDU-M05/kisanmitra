@@ -33,6 +33,7 @@ from backend.core.config import settings
 from backend.core.database import get_db
 from backend.core.models import MandiPrice
 from backend.services import ml_service, price_service
+from backend.services.data_refresh import market_today
 
 router = APIRouter(prefix="/prices", tags=["prices"])
 
@@ -358,7 +359,7 @@ async def get_active_forecasts(db: AsyncSession = Depends(get_db)) -> dict:
     if not ml_service.model_loaded():
         return {"pairs": []}
 
-    today = price_service.market_today()
+    today = market_today()
     cutoff = datetime.combine(
         today - timedelta(days=settings.price_max_age_days),
         datetime.min.time(),
