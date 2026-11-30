@@ -600,11 +600,17 @@ export default function Layout() {
 
       <style>{`
         @keyframes marquee {
-          0% { transform: translateX(100%); }
+          0% { transform: translateX(0%); }
           100% { transform: translateX(-100%); }
         }
         .animate-marquee {
-          animation: marquee 30s linear infinite;
+          display: inline-block;
+          width: max-content;
+          padding-left: 100%;
+          animation: marquee 45s linear infinite;
+        }
+        .animate-marquee:hover {
+          animation-play-state: paused;
         }
       `}</style>
     </div>
