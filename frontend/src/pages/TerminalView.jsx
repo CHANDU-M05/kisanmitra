@@ -747,77 +747,170 @@ export default function TerminalView() {
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-center">
-          <div className="flex justify-between items-center mb-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">{t('terminal.matrixReadout')}</h4>
-            {isSimulated && <span className="text-[9px] font-mono font-black text-amber-600 dark:text-amber-400 tracking-wider">[SIMULATED]</span>}
-          </div>
-
-          <div className="grid grid-cols-2 divide-x divide-slate-200 dark:divide-white/5 font-mono mb-4">
-            <div className="pr-5 flex flex-col">
-              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1">{t('terminal.projectedSpot')}</span>
-              <span className="text-2xl font-black text-slate-950 dark:text-white">{formatINR(dynamicT60Price)}</span>
-            </div>
-            <div className="pl-5 flex flex-col">
-              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1">{t('terminal.netShift')}</span>
-              <span className={`text-2xl font-black ${dynamicNetShift == null
-                ? 'text-slate-400 dark:text-slate-500'
-                : dynamicNetShift < 0 ? 'text-red-500' : 'text-emerald-500'}`}>
-                {dynamicNetShift == null ? '—' : `${dynamicNetShift > 0 ? '+' : ''}${formatINR(dynamicNetShift)}`}
+        <Card className="flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 pb-2.5 mb-3.5 border-b border-slate-100 dark:border-white/5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{t('terminal.matrixReadout')}</h4>
+            <div className="flex items-center gap-1.5">
+              {isSimulated && (
+                <span className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20 tracking-wider">
+                  SIMULATED
+                </span>
+              )}
+              <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                T+60D
               </span>
             </div>
           </div>
 
-          <div className="border-t border-slate-100 dark:border-white/5 pt-3 mb-3">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">{t('terminal.percentileBand')}</span>
-            {confidenceLow != null && confidenceHigh != null ? (
-            <div className="flex items-center gap-2 font-mono">
-              <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{formatINR(confidenceLow)}</span>
-              <div className="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-white/10 relative">
-                <div className="absolute inset-y-0 rounded-full" style={{ left: '10%', right: '10%', background: `linear-gradient(90deg, ${theme.gradient[0]}, ${theme.gradient[1]})` }} />
-              </div>
-              <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{formatINR(confidenceHigh)}</span>
-            </div>
-            ) : (
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                No band — no forecast for this market right now
-              </span>
-            )}
-          </div>
+          {(() => {
+            const shiftPct = dynamicNetShift != null && lastHistoricalPrice != null && lastHistoricalPrice > 0
+              ? (dynamicNetShift / lastHistoricalPrice) * 100
+              : null;
+            const formattedShift = dynamicNetShift == null
+              ? '—'
+              : `${dynamicNetShift > 0 ? '+' : dynamicNetShift < 0 ? '-' : ''}${formatINR(Math.abs(dynamicNetShift))}`;
+            const shiftTone = dynamicNetShift == null
+              ? 'bg-slate-50/80 border-slate-200/70 dark:bg-white/[0.03] dark:border-white/10'
+              : dynamicNetShift < 0
+                ? 'bg-red-50/70 border-red-200/70 dark:bg-red-500/[0.06] dark:border-red-500/20'
+                : dynamicNetShift > 0
+                  ? 'bg-emerald-50/70 border-emerald-200/70 dark:bg-emerald-500/[0.06] dark:border-emerald-500/20'
+                  : 'bg-slate-50/80 border-slate-200/70 dark:bg-white/[0.03] dark:border-white/10';
+            const rangeSpan = confidenceLow != null && confidenceHigh != null ? confidenceHigh - confidenceLow : 0;
+            const spotPct = dynamicT60Price != null && rangeSpan > 0
+              ? Math.min(96, Math.max(4, ((dynamicT60Price - confidenceLow) / rangeSpan) * 100))
+              : 50;
+
+            return (
+              <>
+                <div className="grid grid-cols-2 gap-3 font-mono mb-4">
+                  <div className="rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 px-3.5 py-3 flex flex-col justify-between">
+                    <span className="text-[10px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
+                      {t('terminal.projectedSpot')}
+                    </span>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-2xl font-black tracking-tight tabular-nums text-slate-950 dark:text-white">
+                        {formatINR(dynamicT60Price)}
+                      </span>
+                      {dynamicT60Price != null && (
+                        <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">/qtl</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className={`rounded-xl border px-3.5 py-3 flex flex-col justify-between ${shiftTone}`}>
+                    <span className="text-[10px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
+                      {t('terminal.netShift')}
+                    </span>
+                    <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                      <span className={`text-2xl font-black tracking-tight tabular-nums ${
+                        dynamicNetShift == null
+                          ? 'text-slate-400 dark:text-slate-500'
+                          : dynamicNetShift < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : dynamicNetShift > 0
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-slate-700 dark:text-slate-300'
+                      }`}>
+                        {formattedShift}
+                      </span>
+                      {shiftPct !== null && (
+                        <span className={`text-[10px] font-black px-1.5 py-0.5 rounded tabular-nums ${
+                          dynamicNetShift < 0
+                            ? 'bg-red-100/90 text-red-700 dark:bg-red-500/20 dark:text-red-300'
+                            : dynamicNetShift > 0
+                              ? 'bg-emerald-100/90 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                              : 'bg-slate-200/70 text-slate-600 dark:bg-white/10 dark:text-slate-300'
+                        }`}>
+                          {shiftPct > 0 ? `+${shiftPct.toFixed(1)}%` : `${shiftPct.toFixed(1)}%`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 dark:border-white/5 pt-3 mb-3.5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      {t('terminal.percentileBand')}
+                    </span>
+                    {confidenceLow != null && confidenceHigh != null && (
+                      <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        P15 – P85 Spread
+                      </span>
+                    )}
+                  </div>
+                  {confidenceLow != null && confidenceHigh != null ? (
+                    <div className="font-mono">
+                      <div className="relative h-2 rounded-full bg-slate-100 dark:bg-white/10 mb-2">
+                        <div
+                          className="absolute inset-y-0 left-0 right-0 rounded-full opacity-90"
+                          style={{ background: `linear-gradient(90deg, ${theme.gradient[0]}, ${theme.gradient[1]})` }}
+                        />
+                        {dynamicT60Price != null && (
+                          <div
+                            title={`Projected Spot: ${formatINR(dynamicT60Price)}`}
+                            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white dark:bg-slate-900 border-[2.5px] shadow-sm"
+                            style={{ left: `${spotPct}%`, borderColor: theme.color }}
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between text-xs tabular-nums">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[9px] uppercase text-slate-400 dark:text-slate-500 font-bold">Low</span>
+                          <span className="font-bold text-slate-700 dark:text-slate-200">{formatINR(confidenceLow)}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[9px] uppercase text-slate-400 dark:text-slate-500 font-bold">High</span>
+                          <span className="font-bold text-slate-700 dark:text-slate-200">{formatINR(confidenceHigh)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      No band — no forecast for this market right now
+                    </span>
+                  )}
+                </div>
+              </>
+            );
+          })()}
 
           {/* Reliability badge now reuses the SAME theme object as the chart —
               no second copy of the 15/25 MAPE thresholds to fall out of sync. */}
-          {cropMeta.crop_mape_pct !== null && (
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Model Accuracy ({selectedCrop})</span>
-              <span className={`text-[10px] font-black px-2 py-0.5 rounded border font-mono ${theme.badge}`}>
-                {cropMeta.crop_mape_pct.toFixed(1)}% MAPE · {getReliabilityLabel(cropMeta.crop_mape_pct)}
-              </span>
-            </div>
-          )}
-          {cropMeta.crop_mape_pct === null && forecastView.hasForecast === false && (
-            <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Model accuracy hidden — nothing was forecast
-            </div>
-          )}
-
-          {cropMeta.msp_floor !== null && (
-            <div className="mt-2 flex items-center justify-between border-t border-slate-100 dark:border-white/5 pt-2">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">MSP Floor (2025-26)</span>
-              <div className="flex items-center gap-1.5 font-mono">
-                <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">{formatINR(cropMeta.msp_floor)}</span>
-                {cropMeta.msp_ratio !== null && (
-                  <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border ${
-                    cropMeta.msp_ratio >= 1.0
-                      ? 'text-emerald-700 bg-emerald-50 border-emerald-250 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
-                      : 'text-red-700 bg-red-50 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20'
-                  }`}>
-                    {cropMeta.msp_ratio >= 1.0 ? `+${((cropMeta.msp_ratio - 1) * 100).toFixed(0)}% ABOVE` : `${((1 - cropMeta.msp_ratio) * 100).toFixed(0)}% BELOW`}
-                  </span>
-                )}
+          <div className="space-y-2 border-t border-slate-100 dark:border-white/5 pt-3">
+            {cropMeta.crop_mape_pct !== null && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Model Accuracy ({selectedCrop})</span>
+                <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border font-mono tabular-nums ${theme.badge}`}>
+                  {cropMeta.crop_mape_pct.toFixed(1)}% MAPE · {getReliabilityLabel(cropMeta.crop_mape_pct)}
+                </span>
               </div>
-            </div>
-          )}
+            )}
+            {cropMeta.crop_mape_pct === null && forecastView.hasForecast === false && (
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Model accuracy hidden — nothing was forecast
+              </div>
+            )}
+
+            {cropMeta.msp_floor !== null && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">MSP Floor (2025-26)</span>
+                <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{formatINR(cropMeta.msp_floor)}</span>
+                  {cropMeta.msp_ratio !== null && (
+                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md border ${
+                      cropMeta.msp_ratio >= 1.0
+                        ? 'text-emerald-700 bg-emerald-50 border-emerald-250 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
+                        : 'text-red-700 bg-red-50 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20'
+                    }`}>
+                      {cropMeta.msp_ratio >= 1.0 ? `+${((cropMeta.msp_ratio - 1) * 100).toFixed(0)}% ABOVE` : `${((1 - cropMeta.msp_ratio) * 100).toFixed(0)}% BELOW`}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </Card>
       </div>
     </div>
