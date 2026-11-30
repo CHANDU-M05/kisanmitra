@@ -13,6 +13,7 @@ import logging
 import re
 
 from aiogram import F, Router
+from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
@@ -26,6 +27,18 @@ router = Router()
 logger = logging.getLogger("kisanmitra.telegram.declare")
 
 _AREA_RE = re.compile(r"[\d.]+")
+
+
+@router.message(Command("declare"))
+async def declare_command(message: Message, state: FSMContext) -> None:
+    await state.set_state(DeclareCropFlow.choosing_crop)
+    await message.answer(
+        "🌱 *Declare Your Crop*\n\n"
+        "Register your sowing so other farmers in your district can plan better.\n\n"
+        "Select the crop you are planting:",
+        parse_mode="Markdown",
+        reply_markup=crop_keyboard(namespace="declare_crop"),
+    )
 
 
 @router.callback_query(F.data == "menu:declare")

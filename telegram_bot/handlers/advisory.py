@@ -12,6 +12,7 @@ import logging
 
 import httpx
 from aiogram import F, Router
+from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
@@ -24,6 +25,20 @@ from telegram_bot.states import AdvisoryFlow
 
 router = Router()
 logger = logging.getLogger("kisanmitra.telegram.advisory")
+
+
+@router.message(Command("advisory"))
+async def advisory_command(message: Message, state: FSMContext) -> None:
+    await state.set_state(AdvisoryFlow.awaiting_question)
+    await message.answer(
+        "💬 *Agronomy Advice*\n\n"
+        "Ask me anything about your crops:\n"
+        "• Disease & pest management\n"
+        "• Fertilizer & soil health\n"
+        "• Irrigation & sowing tips\n\n"
+        "_Type your question in English or Kannada:_",
+        parse_mode="Markdown",
+    )
 
 
 @router.callback_query(F.data == "menu:advisory")

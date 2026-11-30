@@ -315,7 +315,8 @@ class Intent(Enum):
 
 # Keywords that MUST bypass the LLM (G2)
 _PRICE_KEYWORDS = [
-    "ಬೆಲೆ", "ಬೆಲ", "price", "rate", "mandi", "ಮಂಡಿ", "ಧರ", "ಧಾರಣೆ", "forecast", "60 day", "60-day", "projected"
+    "ಬೆಲೆ", "ಬೆಲ", "bele", "dara", "dhara", "bhav", "bele eshtu",
+    "price", "rate", "mandi", "ಮಂಡಿ", "ಧರ", "ಧಾರಣೆ", "forecast", "60 day", "60-day", "projected"
 ]
 _SATURATION_KEYWORDS = [
     "saturation", "ಸ್ಯಾಚುರೇಷನ್", "risk", "ಅಪಾಯ", "ಎಷ್ಟು ಎಕರೆ", "ಎಷ್ಟು ರೈತರು", "ಇಗಾಗಲೇ ಬಿತ್ತನೆ", "ಇಾಗಲೇ ಬಿತ್ತನೆ",

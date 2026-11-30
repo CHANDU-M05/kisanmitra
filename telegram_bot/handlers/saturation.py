@@ -8,8 +8,9 @@ from __future__ import annotations
 import logging
 
 from aiogram import F, Router
+from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
 
 from telegram_bot.backend_client import send_to_engine
 from telegram_bot.formatters import format_result
@@ -19,6 +20,18 @@ from telegram_bot.states import SaturationFlow
 
 router = Router()
 logger = logging.getLogger("kisanmitra.telegram.saturation")
+
+
+@router.message(Command("saturation"))
+async def saturation_command(message: Message, state: FSMContext) -> None:
+    await state.set_state(SaturationFlow.choosing_crop)
+    await message.answer(
+        "📊 *Saturation Check*\n\n"
+        "See how many farmers in your district are planting the same crop.\n\n"
+        "Select crop:",
+        parse_mode="Markdown",
+        reply_markup=crop_keyboard(namespace="sat_crop"),
+    )
 
 
 @router.callback_query(F.data == "menu:saturation")

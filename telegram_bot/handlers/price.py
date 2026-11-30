@@ -10,8 +10,9 @@ from __future__ import annotations
 import logging
 
 from aiogram import F, Router
+from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
 
 from telegram_bot.backend_client import send_to_engine
 from telegram_bot.formatters import format_result
@@ -26,6 +27,16 @@ from telegram_bot.states import PriceFlow
 
 router = Router()
 logger = logging.getLogger("kisanmitra.telegram.price")
+
+
+@router.message(Command("price"))
+async def price_command(message: Message, state: FSMContext) -> None:
+    await state.set_state(PriceFlow.choosing_crop)
+    await message.answer(
+        "📈 *Price Forecast*\n\nSelect the crop you want to check:",
+        parse_mode="Markdown",
+        reply_markup=crop_keyboard(namespace="crop"),
+    )
 
 
 @router.callback_query(F.data == "menu:price")
