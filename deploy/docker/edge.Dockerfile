@@ -6,7 +6,7 @@
 # /api prefix stripped (handle_path).
 
 # ── Stage 1: Node build ───────────────────────────────────────────────────────
-FROM node:20-alpine AS frontend-build
+FROM node:26-alpine AS frontend-build
 
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
