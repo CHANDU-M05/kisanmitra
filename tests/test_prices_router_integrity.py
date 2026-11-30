@@ -271,10 +271,10 @@ def _watch_db(pairs):
 
 
 def test_latest_watch_reports_no_data_rather_than_a_reference_price():
-    db = _watch_db([(None, None)] * 7)
+    db = _watch_db([(None, None)] * 10)
     body = _client(db).get("/prices/latest-watch").json()
 
-    assert len(body) == 7
+    assert len(body) == 10
     assert all(item["price"] is None for item in body)
     assert all(item["state"] == "NO_DATA" for item in body)
     assert all(item["as_of"] is None for item in body)
@@ -309,7 +309,7 @@ def test_latest_watch_no_longer_contains_hardcoded_reference_prices():
 def test_latest_watch_reports_the_real_date_and_flags_it_stale():
     latest = market_row(price=1800.0, market="Kolar", days_old=53, arrivals=100.0)
     prior = MagicMock(modal_price=1700.0)
-    db = _watch_db([(latest, prior)] * 7)
+    db = _watch_db([(latest, prior)] * 10)
     body = _client(db).get("/prices/latest-watch").json()
 
     assert body[0]["price"] == 1800.0
@@ -328,7 +328,7 @@ def test_latest_watch_delta_comes_from_the_same_mandi_only():
     """
     latest = market_row(price=1800.0, market="Kolar", days_old=1)
 
-    db = _watch_db([(latest, None)] * 7)
+    db = _watch_db([(latest, None)] * 10)
     body = _client(db).get("/prices/latest-watch").json()
 
     assert body[0]["delta"] is None

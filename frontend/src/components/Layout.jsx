@@ -91,20 +91,24 @@ export default function Layout() {
                   .replace(/^apmc\s+/i, '')
                   .replace(/\s+apmc$/i, '')
                   .trim() || 'unknown';
+                const district = (item.district || '').trim();
+                const place = district && !mandi.toLowerCase().includes(district.toLowerCase())
+                  ? `${mandi}, ${district}`
+                  : mandi;
                 const price = `₹${Number(item.price).toLocaleString('en-IN')}`;
                 // delta is a rupee movement (it always was) and only exists when
                 // the previous observation came from the SAME mandi.
                 const move = item.delta == null
-                  ? '— no same-mandi change'
+                  ? '—'
                   : item.delta > 0
                     ? `🟢 ▲ +${item.delta.toFixed(0)}`
                     : item.delta < 0
                       ? `🔴 ▼ ${item.delta.toFixed(0)}`
-                      : '➖ 0 (unchanged)';
+                      : '➖ 0';
                 const age = item.stale
                   ? ` ⚠ ${item.days_old}d old (${item.as_of})`
                   : (item.as_of ? ` · ${item.as_of}` : '');
-                return `${String(item.crop).toUpperCase()} (${mandi}): ${price} [${move}]${age}`;
+                return `${String(item.crop).toUpperCase()} (${place}): ${price} [${move}]${age}`;
               })
               .join('   •   ');
             setTickerString(tickerStr);
@@ -503,8 +507,9 @@ export default function Layout() {
               <span>{getFreshnessString()}</span>
             </div>
             <div className="flex-1 overflow-hidden relative">
-              <div className="animate-marquee whitespace-nowrap text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
-                {tickerString}
+              <div className="animate-marquee flex w-max whitespace-nowrap text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
+                <span className="pr-12">{tickerString}</span>
+                <span className="pr-12" aria-hidden="true">{tickerString}</span>
               </div>
             </div>
           </div>
@@ -600,14 +605,13 @@ export default function Layout() {
 
       <style>{`
         @keyframes marquee {
-          0% { transform: translateX(0%); }
-          100% { transform: translateX(-100%); }
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
         }
         .animate-marquee {
-          display: inline-block;
+          display: flex;
           width: max-content;
-          padding-left: 100%;
-          animation: marquee 45s linear infinite;
+          animation: marquee 55s linear infinite;
         }
         .animate-marquee:hover {
           animation-play-state: paused;

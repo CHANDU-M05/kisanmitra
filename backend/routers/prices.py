@@ -241,7 +241,7 @@ async def latest_prices(db: AsyncSession = Depends(get_db)) -> list[dict]:
     """
     # Cotton and Sugarcane are excluded — traded on different exchanges and not
     # present in the Karnataka AGMARKNET dataset this system uses.
-    top_crops = ["Tomato", "Onion", "Potato", "Ragi", "Maize", "Brinjal", "Marigold"]
+    top_crops = ["Tomato", "Onion", "Potato", "Ragi", "Maize", "Brinjal", "Cabbage", "Capsicum", "Groundnut", "Marigold"]
     results = []
 
     for crop in top_crops:
