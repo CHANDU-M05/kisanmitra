@@ -2,8 +2,10 @@ name: Daily AGMARKNET Price Refresh
 
 on:
   schedule:
-    # 02:30 UTC = 08:00 AM IST daily
-    - cron: "30 2 * * *"
+    # Twice daily (idempotent):
+    # - 03:00 UTC = 08:30 AM IST (catches overnight data.gov.in batch syncs)
+    # - 15:00 UTC = 08:30 PM IST (catches same-day APMC evening uploads after 4-8 PM)
+    - cron: "0 3,15 * * *"
   workflow_dispatch:
 
 permissions:

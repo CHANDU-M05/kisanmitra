@@ -303,8 +303,6 @@ def format_about() -> str:
         "• *AI Agronomy Advisory* — Crop-specific guidance on pests, soil & irrigation\n\n"
         "*Data Sources:* AGMARKNET & Karnataka Dept. of Agriculture\n"
         "*Forecasting Model:* Random Forest Regressor (16-feature pan-Karnataka model)\n"
-        "*Validation:* Chronological walk-forward evaluation · 19.4% overall MAPE "
-        "(8.3–30.6% per-crop, displayed as Model Reliability on every forecast)\n\n"
         "_KisanMitra · Agricultural Market Intelligence 🌾_"
     )
 

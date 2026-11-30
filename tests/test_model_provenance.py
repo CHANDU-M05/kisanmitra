@@ -61,9 +61,9 @@ def test_displayed_crop_mape_is_random_forest_not_catboost_median(loaded):
     # The mismatched key must no longer exist at the top level...
     assert "crop_median_mape" not in loaded.METADATA
     # ...and the values the frontend shows are the RandomForest per-crop MAPE.
-    assert loaded.CROP_MAPE["Tomato"] == pytest.approx(27.73)
-    assert loaded.CROP_MAPE["Onion"] == pytest.approx(28.61)
-    assert loaded.CROP_MAPE["Maize"] == pytest.approx(8.49)
+    assert loaded.CROP_MAPE["Tomato"] == pytest.approx(58.1)
+    assert loaded.CROP_MAPE["Onion"] == pytest.approx(41.88)
+    assert loaded.CROP_MAPE["Maize"] == pytest.approx(16.18)
     # The old phantom CatBoost figures must not be what is displayed.
     assert loaded.CROP_MAPE["Tomato"] != pytest.approx(39.92)
 

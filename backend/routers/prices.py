@@ -33,6 +33,7 @@ from backend.core.config import settings
 from backend.core.database import get_db
 from backend.core.models import MandiPrice
 from backend.services import ml_service, price_service
+from backend.services.data_refresh import market_today
 
 router = APIRouter(prefix="/prices", tags=["prices"])
 
@@ -240,7 +241,7 @@ async def latest_prices(db: AsyncSession = Depends(get_db)) -> list[dict]:
     """
     # Cotton and Sugarcane are excluded — traded on different exchanges and not
     # present in the Karnataka AGMARKNET dataset this system uses.
-    top_crops = ["Tomato", "Onion", "Potato", "Ragi", "Maize", "Brinjal", "Marigold"]
+    top_crops = ["Tomato", "Onion", "Potato", "Ragi", "Maize", "Brinjal", "Cabbage", "Capsicum", "Groundnut", "Marigold"]
     results = []
 
     for crop in top_crops:
@@ -358,7 +359,7 @@ async def get_active_forecasts(db: AsyncSession = Depends(get_db)) -> dict:
     if not ml_service.model_loaded():
         return {"pairs": []}
 
-    today = price_service.market_today()
+    today = market_today()
     cutoff = datetime.combine(
         today - timedelta(days=settings.price_max_age_days),
         datetime.min.time(),

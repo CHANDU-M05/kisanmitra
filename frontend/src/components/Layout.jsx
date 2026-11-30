@@ -23,7 +23,7 @@ export default function Layout() {
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
   });
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toggleLanguage = () => {
     i18n.changeLanguage(i18n.language === 'en' ? 'kn' : 'en');
   };
@@ -87,17 +87,28 @@ export default function Layout() {
                 if (item.price == null) {
                   return `${String(item.crop).toUpperCase()}: NO VERIFIED DATA`;
                 }
-                const mandi = (item.mandi || 'unknown').split(' ')[0];
+                const mandi = (item.mandi || 'unknown')
+                  .replace(/^apmc\s+/i, '')
+                  .replace(/\s+apmc$/i, '')
+                  .trim() || 'unknown';
+                const district = (item.district || '').trim();
+                const place = district && !mandi.toLowerCase().includes(district.toLowerCase())
+                  ? `${mandi}, ${district}`
+                  : mandi;
                 const price = `₹${Number(item.price).toLocaleString('en-IN')}`;
                 // delta is a rupee movement (it always was) and only exists when
                 // the previous observation came from the SAME mandi.
                 const move = item.delta == null
-                  ? '— no same-mandi change'
-                  : `${item.delta >= 0 ? '🟢 ▲ +' : '🔴 ▼ '}${item.delta.toFixed(0)}`;
+                  ? '—'
+                  : item.delta > 0
+                    ? `🟢 ▲ +${item.delta.toFixed(0)}`
+                    : item.delta < 0
+                      ? `🔴 ▼ ${item.delta.toFixed(0)}`
+                      : '➖ 0';
                 const age = item.stale
                   ? ` ⚠ ${item.days_old}d old (${item.as_of})`
                   : (item.as_of ? ` · ${item.as_of}` : '');
-                return `${String(item.crop).toUpperCase()} (${mandi}): ${price} [${move}]${age}`;
+                return `${String(item.crop).toUpperCase()} (${place}): ${price} [${move}]${age}`;
               })
               .join('   •   ');
             setTickerString(tickerStr);
@@ -270,7 +281,7 @@ export default function Layout() {
       ) : (
         <>
           <div className="px-3 py-2 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-            FARMER WORKSPACE
+            {t('layout.farmerWorkspace')}
           </div>
 
           <NavLink
@@ -284,7 +295,7 @@ export default function Layout() {
             }
           >
             <Sparkles className="h-4 w-4 shrink-0 text-emerald-500" />
-            <span>AI Agronomist</span>
+            <span>{t('nav.agronomist')}</span>
           </NavLink>
 
           <NavLink
@@ -298,7 +309,7 @@ export default function Layout() {
             }
           >
             <CloudRain className="h-4 w-4 shrink-0" />
-            <span>Climate Forecast</span>
+            <span>{t('nav.climate')}</span>
           </NavLink>
 
           <NavLink
@@ -312,7 +323,7 @@ export default function Layout() {
             }
           >
             <ClipboardList className="h-4 w-4 shrink-0" />
-            <span>Register Sowing Plan</span>
+            <span>{t('nav.sowing')}</span>
           </NavLink>
 
           <NavLink
@@ -326,7 +337,7 @@ export default function Layout() {
             }
           >
             <Terminal className="h-4 w-4 shrink-0" />
-            <span>Market Prices</span>
+            <span>{t('nav.terminal')}</span>
           </NavLink>
 
           <NavLink
@@ -340,7 +351,7 @@ export default function Layout() {
             }
           >
             <BarChart2 className="h-4 w-4 shrink-0" />
-            <span>Saturation Index</span>
+            <span>{t('nav.insights')}</span>
           </NavLink>
 
           <button
@@ -348,7 +359,7 @@ export default function Layout() {
             className="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all text-emerald-400 hover:bg-emerald-500/10 border border-emerald-500/20"
           >
             <Calendar className="h-4 w-4 shrink-0 text-emerald-400" />
-            <span>Crop Calendar</span>
+            <span>{t('nav.calendar')}</span>
           </button>
         </>
       )}
@@ -363,7 +374,7 @@ export default function Layout() {
       >
         <span className="flex items-center gap-1">
           <HelpCircle className="h-3.5 w-3.5 shrink-0" />
-          RISK LEVEL:
+          {t('layout.riskLevel')}
         </span>
         <span>🚨 KOLAR {kolarSaturation}</span>
       </div>
@@ -374,7 +385,7 @@ export default function Layout() {
           className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-red-950 hover:text-red-400 border border-slate-750 hover:border-red-900 py-2 rounded-xl text-[10px] text-slate-350 transition-all font-sans font-bold uppercase tracking-wider shadow-inner"
         >
           <LogOut className="h-3.5 w-3.5" />
-          <span>Terminate Session</span>
+          <span>{t('nav.terminateSession')}</span>
         </button>
       ) : (
         <button
@@ -382,7 +393,7 @@ export default function Layout() {
           className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700/60 py-2.5 rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider shadow-md transition-all animate-pulse"
         >
           <Settings className="h-3.5 w-3.5" />
-          <span>Admin Console</span>
+          <span>{t('nav.adminConsole')}</span>
         </button>
       )}
       
@@ -405,7 +416,7 @@ export default function Layout() {
               {isAdmin ? '🛡️' : '🌾'}
             </div>
             <span className="text-xs font-black tracking-widest text-white uppercase font-sans">
-              {isAdmin ? 'KM Command' : 'KM Farmer'}
+              {isAdmin ? t('nav.command') : t('nav.farmer')}
             </span>
           </div>
 
@@ -415,7 +426,7 @@ export default function Layout() {
               <Search className="absolute left-3 h-3.5 w-3.5 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search resources..."
+                placeholder={t('layout.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 text-xs text-white bg-transparent placeholder-slate-400 outline-none"
@@ -496,8 +507,9 @@ export default function Layout() {
               <span>{getFreshnessString()}</span>
             </div>
             <div className="flex-1 overflow-hidden relative">
-              <div className="animate-marquee whitespace-nowrap text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
-                {tickerString}
+              <div className="animate-marquee flex w-max whitespace-nowrap text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
+                <span className="pr-12">{tickerString}</span>
+                <span className="pr-12" aria-hidden="true">{tickerString}</span>
               </div>
             </div>
           </div>
@@ -510,7 +522,7 @@ export default function Layout() {
               title="View Crop Sowing Calendar"
             >
               <Calendar className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Crop Calendar</span>
+              <span className="hidden sm:inline">{t('nav.calendar')}</span>
             </button>
 
             {/* Language Toggle */}
@@ -593,11 +605,16 @@ export default function Layout() {
 
       <style>{`
         @keyframes marquee {
-          0% { transform: translateX(100%); }
-          100% { transform: translateX(-100%); }
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
         }
         .animate-marquee {
-          animation: marquee 30s linear infinite;
+          display: flex;
+          width: max-content;
+          animation: marquee 55s linear infinite;
+        }
+        .animate-marquee:hover {
+          animation-play-state: paused;
         }
       `}</style>
     </div>

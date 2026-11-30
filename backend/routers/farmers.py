@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 from backend.core.config import settings, using_leaked_secret
 from backend.core.database import get_db
-from backend.core.models import CropDeclaration, AdminUser, ChatHistory
+import re
+from backend.core.models import CropDeclaration, AdminUser, ChatHistory, MandiPrice
 from backend.routers.auth import get_current_user
 from backend.schemas import DeclareRequest
 from backend.services import farmer_service
@@ -56,6 +57,51 @@ async def declare_crop(
     }
 
 
+_DISTRICT_SYNONYMS: dict[str, str] = {
+    "belgaum": "Belagavi",
+    "bellary": "Ballari",
+    "davangere": "Davanagere",
+    "shimoga": "Shivamogga",
+    "tumkur": "Tumakuru",
+    "mysore": "Mysuru",
+    "bijapur": "Vijayapura",
+    "gulbarga": "Kalaburagi",
+    "bangalore": "Bengaluru Urban",
+    "bengaluru": "Bengaluru Urban",
+    "bengaluru south": "Ramanagara",
+    "chickkaballapura": "Chikkaballapur",
+    "chikkaballapura": "Chikkaballapur",
+    "chikmagalur": "Chikkamagaluru",
+    "bangalore rural": "Bengaluru Rural",
+}
+
+
+async def _resolve_district_name(raw_name: str, db: AsyncSession) -> str:
+    """Resolve an APMC market name or legacy district spelling to its canonical district."""
+    cleaned = raw_name.strip()
+    low = cleaned.lower()
+    if low in farmer_service._HISTORICAL_AREA:
+        return cleaned
+    if low in _DISTRICT_SYNONYMS:
+        return _DISTRICT_SYNONYMS[low]
+
+    stripped = re.sub(r"\bapmc\b", "", low).strip()
+    if stripped in farmer_service._HISTORICAL_AREA:
+        return stripped.title()
+    if stripped in _DISTRICT_SYNONYMS:
+        return _DISTRICT_SYNONYMS[stripped]
+
+    row = (await db.execute(
+        select(MandiPrice.district)
+        .where(MandiPrice.market.ilike(cleaned))
+        .limit(1)
+    )).scalar_one_or_none()
+    if row:
+        mapped = _DISTRICT_SYNONYMS.get(row.strip().lower(), row.strip())
+        return mapped
+    return cleaned
+
+
 @router.get("/saturation/{district}/{crop}")
 async def get_saturation(
     district: str,
@@ -64,7 +110,8 @@ async def get_saturation(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     from backend.schemas import _derive_season
-    return await farmer_service.calc_saturation(district, crop, season or _derive_season(), db)
+    resolved_district = await _resolve_district_name(district, db)
+    return await farmer_service.calc_saturation(resolved_district, crop, season or _derive_season(), db)
 
 
 @router.get("/api/v1/farmers/{phone}/declarations")
