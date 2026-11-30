@@ -1,5 +1,6 @@
 // src/pages/InsightsView.jsx
 import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Shield, Eye, AlertTriangle, MapPin } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip as LeafletTooltip, GeoJSON, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -12,6 +13,7 @@ import {
 import karnatakaGeoJson from '../assets/karnataka_districts.json';
 
 export default function InsightsView() {
+  const { t } = useTranslation();
   const [season, setSeason] = useState(derive_current_season);
   const [allocationData, setAllocationData] = useState([]);
   const [rawDeclarationCount, setRawDeclarationCount] = useState(null);
@@ -282,7 +284,7 @@ export default function InsightsView() {
         <div className="space-y-1">
           <h2 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2 text-slate-800 dark:text-white">
             <Shield className="h-4.5 w-4.5 text-emerald-500" /> 
-            {isAdmin ? 'Overproduction Intervention Radar' : 'Sowing Saturation Index'}
+            {isAdmin ? 'Overproduction Intervention Radar' : t('insights.title')}
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400">
             {isAdmin 
@@ -295,14 +297,14 @@ export default function InsightsView() {
         <div className="flex flex-wrap items-center gap-3.5 w-full sm:w-auto font-mono">
           <input
             type="text"
-            placeholder="Filter district or crop..."
+            placeholder={t('insights.filterPlaceholder')}
             aria-label="Filter by district or crop"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
             className="bg-white border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/40 rounded-xl dark:bg-slate-900/60 dark:border-white/10 dark:text-slate-200 w-44"
           />
           <div className="flex items-center gap-2">
-            <label htmlFor="cycle-select" className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Cycle:</label>
+            <label htmlFor="cycle-select" className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">{t('insights.cycle')}</label>
             <select
               id="cycle-select"
               value={season}
@@ -339,7 +341,7 @@ export default function InsightsView() {
           {allocationData.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm dark:bg-white/5 dark:backdrop-blur-xl dark:border-white/10">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-slate-100 dark:border-white/5 pb-3 mb-4">
-                <Shield className="h-4 w-4 text-emerald-500" /> Crop Allocation
+                <Shield className="h-4 w-4 text-emerald-500" /> {t('insights.cropAllocation')}
                 <span className="text-[9px] font-semibold normal-case tracking-normal text-slate-500 dark:text-slate-400">
                   {totalAllocated} classified crop allocations{rawDeclarationCount != null && rawDeclarationCount !== totalAllocated ? ` (${rawDeclarationCount} raw declarations)` : ''} · cross-season
                 </span>
@@ -373,7 +375,7 @@ export default function InsightsView() {
             <div className="absolute top-0 left-0 right-0 z-[1000] p-4 bg-gradient-to-b from-white/90 to-transparent dark:from-slate-950/90 pointer-events-none">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5">
                 <MapPin className="h-4 w-4 text-emerald-500" />
-                Live Command Map
+                {t('insights.liveMap')}
               </h3>
               <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-1">
                 Geospatial saturation density across Karnataka
@@ -578,7 +580,7 @@ export default function InsightsView() {
           <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col min-h-[360px] max-h-[520px] shadow-sm dark:bg-white/5 dark:backdrop-blur-xl dark:border-white/10">
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5 border-b border-slate-100 dark:border-white/5 pb-3 mb-3">
-                {isAdmin ? 'Intervention Protocol Registry' : 'District Sowing Capacity Guide'}
+                {isAdmin ? 'Intervention Protocol Registry' : t('insights.capacityGuide')}
               </h3>
             </div>
             
@@ -586,10 +588,10 @@ export default function InsightsView() {
               <table className="min-w-[500px] lg:w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-150 dark:border-white/5 bg-slate-50/55 dark:bg-slate-950/20 font-bold uppercase text-[9px] text-slate-700 dark:text-slate-400 tracking-wider">
-                    <th className="p-3">District</th>
-                    <th className="p-3">Primary Crop</th>
-                    <th className="p-3 text-right">Saturation Limit</th>
-                    <th className="p-3 text-right">{isAdmin ? 'Action Protocol' : 'Sowing Safety Status'}</th>
+                    <th className="p-3">{t('insights.district')}</th>
+                    <th className="p-3">{t('insights.primaryCrop')}</th>
+                    <th className="p-3 text-right">{t('insights.saturationLimit')}</th>
+                    <th className="p-3 text-right">{isAdmin ? 'Action Protocol' : t('insights.safetyStatus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-slate-700 dark:text-slate-350">

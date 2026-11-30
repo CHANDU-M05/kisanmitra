@@ -1,5 +1,6 @@
 // src/pages/WeatherView.jsx
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CloudRain, Sun, Wind, Thermometer, Droplets, CheckCircle, ShieldAlert, AlertTriangle } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { fetchJson } from '../api';
@@ -83,6 +84,7 @@ function deriveAdvisories(conditions) {
 }
 
 export default function WeatherView() {
+  const { t } = useTranslation();
   const [selectedDistrict, setSelectedDistrict] = useState('Kolar');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -146,7 +148,7 @@ export default function WeatherView() {
       <Card className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
           <h2 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2 text-slate-900 dark:text-white">
-            <CloudRain className="h-4 w-4 text-emerald-500" /> Climate &amp; Sowing Window Forecast
+            <CloudRain className="h-4 w-4 text-emerald-500" /> {t('weather.title')}
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400">
             Real-time weather from Open-Meteo for {selectedDistrict}.
@@ -155,7 +157,7 @@ export default function WeatherView() {
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto font-mono">
-          <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider">Select District:</span>
+          <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider">{t('weather.selectDistrict')}</span>
           <select
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
@@ -195,7 +197,7 @@ export default function WeatherView() {
               <Thermometer className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">Temperature</span>
+              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">{t('weather.temperature')}</span>
               <span className="text-2xl font-black text-orange-600">{data.temp}°C</span>
             </div>
           </Card>
@@ -206,7 +208,7 @@ export default function WeatherView() {
               <Droplets className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">Humidity</span>
+              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">{t('weather.humidity')}</span>
               <span className="text-2xl font-black text-blue-600">{data.humidity}%</span>
             </div>
           </Card>
@@ -217,7 +219,7 @@ export default function WeatherView() {
               <CloudRain className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">Rain Probability</span>
+              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">{t('weather.rainProb')}</span>
               <span className="text-2xl font-black text-indigo-600">{data.rainChance}%</span>
             </div>
           </Card>
@@ -228,7 +230,7 @@ export default function WeatherView() {
               <Wind className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">Wind Speed</span>
+              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">{t('weather.windSpeed')}</span>
               <span className="text-2xl font-black text-teal-600">{data.windSpeed?.toFixed(0) ?? '—'} km/h</span>
             </div>
           </Card>

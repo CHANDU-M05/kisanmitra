@@ -1,5 +1,6 @@
 // src/pages/TerminalView.jsx
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, Customized } from 'recharts';
 import { ShieldAlert, TrendingDown, Thermometer, HelpCircle, Layers, CheckCircle2, Info, FlaskConical } from 'lucide-react';
 
@@ -148,6 +149,7 @@ function getEnvLabel(val) {
 }
 
 export default function TerminalView() {
+  const { t } = useTranslation();
   const [selectedCrop, setSelectedCrop] = useState('Tomato');
   const [selectedMarket, setSelectedMarket] = useState('Kolar');
   const [cropsList, setCropsList] = useState(['Tomato', 'Maize', 'Onion', 'Potato', 'Ragi']);
@@ -330,7 +332,7 @@ export default function TerminalView() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-lg font-black uppercase tracking-wider text-slate-900 dark:text-white">
-          Market Prices &amp; Forecasts
+          {t('terminal.title')}
         </h1>
         {isSimulated && (
           <span className="text-[9px] font-black px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20 animate-pulse uppercase tracking-wider">
@@ -358,7 +360,7 @@ export default function TerminalView() {
       <Card className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1">
           <div className="flex items-center gap-2">
-            <label htmlFor="crop-select" className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">Crop:</label>
+            <label htmlFor="crop-select" className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">{t('terminal.crop')}</label>
             <select id="crop-select" value={selectedCrop} onChange={(e) => setSelectedCrop(e.target.value)}
               className="bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/40 rounded-xl cursor-pointer dark:bg-slate-900/60 dark:border-white/10 dark:text-slate-200">
               {cropsList.map(c => <option key={c} value={c}>{c.toUpperCase()}</option>)}
@@ -366,7 +368,7 @@ export default function TerminalView() {
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="market-select" className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">Market:</label>
+            <label htmlFor="market-select" className="text-[10px] font-bold text-slate-700 dark:text-slate-400 uppercase tracking-widest">{t('terminal.market')}</label>
             <select id="market-select" value={selectedMarket} onChange={(e) => setSelectedMarket(e.target.value)}
               className="bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/40 rounded-xl cursor-pointer dark:bg-slate-900/60 dark:border-white/10 dark:text-slate-200">
               {marketsList.map(m => <option key={m} value={m}>{m}</option>)}
@@ -378,7 +380,7 @@ export default function TerminalView() {
               !forecastView.hasForecast ? 'text-slate-400 dark:text-slate-500' :
               trend === 'BEARISH' ? 'text-red-500' : 'text-emerald-500'
             }`} />
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-400 uppercase tracking-wider">Model:</span>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-400 uppercase tracking-wider">{t('terminal.model')}</span>
             {forecastView.state === 'loading' ? (
               <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 animate-pulse">LOADING…</span>
             ) : forecastView.hasForecast ? (
@@ -405,7 +407,7 @@ export default function TerminalView() {
                 htmlFor="active-forecast-select"
                 className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 shrink-0"
               >
-                Active Forecasts ({activeForecasts.length} ready):
+                Active Forecasts ({activeForecasts.length} {t('terminal.ready')}):
               </label>
               <select
                 id="active-forecast-select"
@@ -431,7 +433,7 @@ export default function TerminalView() {
                 }}
                 className="bg-white border border-emerald-200 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/40 rounded-xl cursor-pointer dark:bg-slate-900/60 dark:border-emerald-500/30 dark:text-slate-200 max-w-full"
               >
-                <option value="">— Quick jump to a fresh market —</option>
+                <option value="">{t('terminal.quickJump')}</option>
                 {activeForecasts.map((pair) => (
                   <option
                     key={`${pair.crop}-${pair.market}`}
@@ -448,7 +450,7 @@ export default function TerminalView() {
               onClick={() => setShowAllActiveMarkets((prev) => !prev)}
               className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-white/10 dark:text-slate-300 dark:hover:border-emerald-500/40 dark:hover:text-emerald-300 transition-colors cursor-pointer shrink-0"
             >
-              {showAllActiveMarkets ? 'Hide List ▴' : 'Show All ▾'}
+              {showAllActiveMarkets ? t('terminal.hideList') : t('terminal.showAll')}
             </button>
           </div>
 
@@ -489,7 +491,7 @@ export default function TerminalView() {
         <Card className={`${isAdmin ? 'lg:col-span-7' : 'lg:col-span-10'} flex flex-col ${computedData.length === 0 ? '' : 'h-[440px]'}`}>
           <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/5 pb-3 mb-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5">
-              <Layers className="h-4 w-4 text-emerald-500" /> Live Mandi Spline Forecast &amp; Risk Bounds
+              <Layers className="h-4 w-4 text-emerald-500" /> {t('terminal.chartTitle')}
             </h3>
             <div className="flex items-center gap-2">
               {isSimulated && (
@@ -703,7 +705,7 @@ export default function TerminalView() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="space-y-4">
           <div className="flex justify-between items-center">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">Declared Acreage vs Reference Area</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">{t('terminal.declaredAcreage')}</h4>
             <span className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded ${
               capacity.percentage == null
                 ? 'bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-500/10 dark:border-white/10 dark:text-slate-400'
@@ -747,17 +749,17 @@ export default function TerminalView() {
 
         <Card className="flex flex-col justify-center">
           <div className="flex justify-between items-center mb-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">Real-time Matrix Readout</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">{t('terminal.matrixReadout')}</h4>
             {isSimulated && <span className="text-[9px] font-mono font-black text-amber-600 dark:text-amber-400 tracking-wider">[SIMULATED]</span>}
           </div>
 
           <div className="grid grid-cols-2 divide-x divide-slate-200 dark:divide-white/5 font-mono mb-4">
             <div className="pr-5 flex flex-col">
-              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1">T+60 Projected Spot</span>
+              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1">{t('terminal.projectedSpot')}</span>
               <span className="text-2xl font-black text-slate-950 dark:text-white">{formatINR(dynamicT60Price)}</span>
             </div>
             <div className="pl-5 flex flex-col">
-              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1">Net Structural Shift</span>
+              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1">{t('terminal.netShift')}</span>
               <span className={`text-2xl font-black ${dynamicNetShift == null
                 ? 'text-slate-400 dark:text-slate-500'
                 : dynamicNetShift < 0 ? 'text-red-500' : 'text-emerald-500'}`}>
@@ -767,7 +769,7 @@ export default function TerminalView() {
           </div>
 
           <div className="border-t border-slate-100 dark:border-white/5 pt-3 mb-3">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">15–85th Percentile Band</span>
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">{t('terminal.percentileBand')}</span>
             {confidenceLow != null && confidenceHigh != null ? (
             <div className="flex items-center gap-2 font-mono">
               <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{formatINR(confidenceLow)}</span>
