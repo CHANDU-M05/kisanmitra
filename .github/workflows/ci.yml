@@ -81,7 +81,7 @@ jobs:
       MODEL_DIR: /tmp/kisanmitra-models-absent
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -234,7 +234,7 @@ jobs:
       MODEL_SHA256: ${{ vars.MODEL_ARTIFACT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
