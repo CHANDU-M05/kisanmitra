@@ -86,7 +86,7 @@ jobs:
       matrix:
         image: [backend, edge]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up QEMU (for ARM64 cross-compilation)
         uses: docker/setup-qemu-action@v3
@@ -128,7 +128,7 @@ jobs:
       name: production
       url: https://${{ vars.PRODUCTION_DOMAIN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configure SSH
         env:
