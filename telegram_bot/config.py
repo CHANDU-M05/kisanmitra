@@ -33,7 +33,10 @@ TELEGRAM_BOT_TOKEN: str = _require("TELEGRAM_BOT_TOKEN")
 REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/1")
 
 # KisanMitra FastAPI backend URL — the bot ONLY calls this, never imports ML code.
-BACKEND_URL: str = os.getenv("BACKEND_URL", "http://localhost:8000")
+# Default to 127.0.0.1:$PORT so Render webhook deployments hit the local Uvicorn
+# socket directly instead of hardcoding :8000 or bouncing through external HTTPS.
+_DEFAULT_PORT: str = os.getenv("PORT", "8000").strip() or "8000"
+BACKEND_URL: str = os.getenv("BACKEND_URL", f"http://127.0.0.1:{_DEFAULT_PORT}")
 
 # Timeout for backend HTTP calls (seconds)
 BACKEND_TIMEOUT: float = float(os.getenv("BACKEND_TIMEOUT", "45.0"))

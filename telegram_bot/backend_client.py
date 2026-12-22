@@ -22,6 +22,16 @@ _FALLBACK_RESULT = {
     "detail": "KisanMitra service is slow right now. Please try again in a moment. 🙏",
 }
 
+_shared_client: Optional[httpx.AsyncClient] = None
+
+
+def _get_client() -> httpx.AsyncClient:
+    """Reuse a pooled AsyncClient across bot messages to avoid repeated TCP/TLS setup."""
+    global _shared_client
+    if _shared_client is None or _shared_client.is_closed:
+        _shared_client = httpx.AsyncClient(timeout=BACKEND_TIMEOUT)
+    return _shared_client
+
 
 async def send_to_engine(
     sender_id: str,
@@ -71,13 +81,13 @@ async def send_to_engine(
     # for a minute and a half before the same apology.
     for attempt in (1, 2):
         try:
-            async with httpx.AsyncClient(timeout=BACKEND_TIMEOUT) as client:
-                resp = await client.post(
-                    f"{BACKEND_URL}/api/v1/conversation/message",
-                    json=payload,
-                )
-                resp.raise_for_status()
-                return resp.json()
+            client = _get_client()
+            resp = await client.post(
+                f"{BACKEND_URL}/api/v1/conversation/message",
+                json=payload,
+            )
+            resp.raise_for_status()
+            return resp.json()
         except httpx.TimeoutException:
             logger.warning(
                 "Backend timeout for sender=%s text=%r (attempt %d/2)",
